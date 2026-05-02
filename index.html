@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WebGIS Fasilitas Pendidikan – Kota Padang</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --blue:     #1e4fd8;
+      --blue2:    #3b6fef;
+      --sky:      #0ea5e9;
+      --yellow:   #f59e0b;
+      --green:    #10b981;
+      --purple:   #8b5cf6;
+      --orange:   #f97316;
+      --bg:       #f0f4ff;
+      --card:     #ffffff;
+      --text:     #0f172a;
+      --muted:    #64748b;
+      --border:   #dbe4f9;
+    }
+
+    body {
+      font-family: 'DM Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ── HEADER ── */
+    header {
+      background: linear-gradient(135deg, #1e4fd8 0%, #1a3cb5 60%, #0f2580 100%);
+      color: #fff;
+      padding: 0 24px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      flex-shrink: 0;
+      box-shadow: 0 3px 12px rgba(30,79,216,.35);
+      position: relative;
+      overflow: hidden;
+    }
+    header::before {
+      content: '';
+      position: absolute;
+      top: -30px; right: -30px;
+      width: 120px; height: 120px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.07);
+    }
+    header::after {
+      content: '';
+      position: absolute;
+      bottom: -40px; right: 80px;
+      width: 90px; height: 90px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.05);
+    }
+    .header-icon {
+      width: 36px; height: 36px;
+      background: rgba(255,255,255,.15);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+      border: 1px solid rgba(255,255,255,.2);
+    }
+    header h1 {
+      font-family: 'Sora', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: .2px;
+    }
+    header h1 span { opacity: .7; font-weight: 400; font-size: 13px; display: block; margin-top: 1px; }
+    .header-source {
+      margin-left: auto;
+      font-size: 11px;
+      opacity: .55;
+      background: rgba(255,255,255,.1);
+      border: 1px solid rgba(255,255,255,.15);
+      border-radius: 20px;
+      padding: 3px 10px;
+    }
+
+    /* ── TOOLBAR ── */
+    .toolbar {
+      background: var(--card);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 24px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      box-shadow: 0 1px 4px rgba(0,0,0,.05);
+    }
+
+    .legend-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .6px;
+    }
+
+    .legend-items {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .leg {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--text);
+      font-weight: 500;
+      cursor: pointer;
+      padding: 4px 10px;
+      border-radius: 20px;
+      border: 1.5px solid var(--border);
+      transition: all .2s;
+      user-select: none;
+      background: var(--bg);
+    }
+    .leg:hover { border-color: var(--blue2); background: #eef2ff; }
+    .leg.active { background: #eef2ff; border-color: var(--blue2); }
+    .leg.disabled { opacity: .4; }
+
+    .dot {
+      width: 11px; height: 11px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+      border: 2px solid rgba(0,0,0,.1);
+    }
+    .dot.school      { background: var(--blue2); }
+    .dot.university  { background: var(--purple); }
+    .dot.college     { background: var(--green); }
+    .dot.kindergarten{ background: var(--orange); }
+
+    .divider { width: 1px; height: 28px; background: var(--border); }
+
+    /* ── STATS CHIPS ── */
+    .stats { display: flex; gap: 8px; margin-left: auto; }
+    .chip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 20px;
+      padding: 4px 12px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text);
+      transition: all .2s;
+    }
+    .chip .dot { width: 8px; height: 8px; border: none; }
+    .chip em { font-style: normal; font-weight: 700; }
+    .chip.total { background: var(--blue); border-color: var(--blue); color: #fff; }
+    .chip.total em { color: #fff; }
+
+    /* ── MAIN LAYOUT ── */
+    .main { flex: 1; display: flex; overflow: hidden; }
+
+    /* ── MAP ── */
+    #map { flex: 1; }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 300px;
+      flex-shrink: 0;
+      background: var(--card);
+      border-left: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .sidebar-header {
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid var(--border);
+      font-family: 'Sora', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .sidebar-header .sb-icon {
+      width: 28px; height: 28px;
+      background: #eef2ff;
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 14px;
+    }
+    .sidebar-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 8px;
+    }
+    .sidebar-list::-webkit-scrollbar { width: 4px; }
+    .sidebar-list::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .sidebar-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all .15s;
+      margin-bottom: 4px;
+      border: 1.5px solid transparent;
+    }
+    .sidebar-item:hover { background: var(--bg); border-color: var(--border); }
+    .sidebar-item.selected { background: #eef2ff; border-color: var(--blue2); }
+    .sidebar-item .si-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 4px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .sidebar-item .si-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 20px;
+    }
+    .badge-school      { background: #dbeafe; color: #1d4ed8; }
+    .badge-university  { background: #ede9fe; color: #6d28d9; }
+    .badge-college     { background: #d1fae5; color: #065f46; }
+    .badge-kindergarten{ background: #ffedd5; color: #9a3412; }
+
+    .sidebar-empty {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    /* ── SEARCH BOX ── */
+    .search-wrap {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .search-wrap input {
+      width: 100%;
+      padding: 8px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: 'DM Sans', sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      outline: none;
+      transition: border-color .2s;
+    }
+    .search-wrap input:focus { border-color: var(--blue2); background: #fff; }
+
+    /* ── LEAFLET POPUP CUSTOM ── */
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      box-shadow: 0 8px 32px rgba(0,0,0,.15);
+      padding: 0;
+      overflow: hidden;
+      border: none;
+    }
+    .leaflet-popup-content { margin: 0; width: auto !important; }
+    .leaflet-popup-tip-container { margin-top: -1px; }
+
+    .popup-inner { width: 260px; font-family: 'DM Sans', sans-serif; }
+    .popup-header {
+      padding: 14px 16px 12px;
+      color: #fff;
+      line-height: 1.3;
+    }
+    .popup-header.school      { background: linear-gradient(135deg, #2563eb, #1e40af); }
+    .popup-header.university  { background: linear-gradient(135deg, #7c3aed, #5b21b6); }
+    .popup-header.college     { background: linear-gradient(135deg, #059669, #065f46); }
+    .popup-header.kindergarten{ background: linear-gradient(135deg, #ea580c, #9a3412); }
+
+    .popup-type {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      background: rgba(255,255,255,.2);
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 5px;
+      padding: 2px 7px;
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+    }
+    .popup-name {
+      font-family: 'Sora', sans-serif;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .popup-body { padding: 10px 16px 14px; }
+    .popup-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 5px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+    .popup-row:last-child { border-bottom: none; }
+    .popup-row .label { color: var(--muted); font-weight: 600; }
+    .popup-row .value { color: var(--text); font-weight: 600; text-align: right; max-width: 65%; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-icon">🎓</div>
+  <h1>WebGIS Fasilitas Pendidikan
+    <span>Kota Padang, Sumatera Barat</span>
+  </h1>
+  <div class="header-source">Sumber: OpenStreetMap</div>
+</header>
+
+<div class="toolbar">
+  <div class="legend-group">Legenda</div>
+  <div class="legend-items">
+    <div class="leg active" data-type="school"       onclick="toggleFilter(this)"><span class="dot school"></span>Sekolah</div>
+    <div class="leg active" data-type="university"   onclick="toggleFilter(this)"><span class="dot university"></span>Universitas</div>
+    <div class="leg active" data-type="college"      onclick="toggleFilter(this)"><span class="dot college"></span>Akademi/Poltek</div>
+    <div class="leg active" data-type="kindergarten" onclick="toggleFilter(this)"><span class="dot kindergarten"></span>TK / PAUD</div>
+  </div>
+  <div class="divider"></div>
+  <div class="stats">
+    <div class="chip"><span class="dot school"></span><em id="c-school">–</em></div>
+    <div class="chip"><span class="dot university"></span><em id="c-univ">–</em></div>
+    <div class="chip"><span class="dot college"></span><em id="c-college">–</em></div>
+    <div class="chip"><span class="dot kindergarten"></span><em id="c-kg">–</em></div>
+    <div class="chip total">Total <em id="c-total">–</em></div>
+  </div>
+</div>
+
+<div class="main">
+  <div id="map"></div>
+  <div class="sidebar">
+    <div class="sidebar-header">
+      <div class="sb-icon">📋</div>
+      Daftar Fasilitas
+    </div>
+    <div class="search-wrap">
+      <input type="text" id="search-input" placeholder="🔍  Cari nama fasilitas..." oninput="filterList()" />
+    </div>
+    <div class="sidebar-list" id="sidebar-list">
+      <div class="sidebar-empty">Memuat data...</div>
+    </div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+  // ── MAP INIT ──────────────────────────────────────────────
+  const map = L.map('map').setView([-0.9492, 100.3543], 13);
+
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    maxZoom: 19
+  }).addTo(map);
+
+  // ── CONFIG ────────────────────────────────────────────────
+  const TYPES = {
+    school:       { label: 'Sekolah',         color: '#2563eb', badge: 'badge-school' },
+    university:   { label: 'Universitas',      color: '#7c3aed', badge: 'badge-university' },
+    college:      { label: 'Akademi/Poltek',   color: '#059669', badge: 'badge-college' },
+    kindergarten: { label: 'TK / PAUD',        color: '#ea580c', badge: 'badge-kindergarten' },
+  };
+
+  // ── MARKER ICONS ─────────────────────────────────────────
+  function makeIcon(color) {
+    return L.divIcon({
+      className: '',
+      html: `<svg width="26" height="34" viewBox="0 0 26 34" xmlns="http://www.w3.org/2000/svg">
+        <path d="M13 0C5.82 0 0 5.82 0 13c0 8.67 13 21 13 21S26 21.67 26 13C26 5.82 20.18 0 13 0z"
+              fill="${color}" stroke="rgba(255,255,255,.6)" stroke-width="1.5"/>
+        <circle cx="13" cy="13" r="5.5" fill="rgba(255,255,255,.3)"/>
+        <circle cx="13" cy="13" r="3.5" fill="#fff"/>
+      </svg>`,
+      iconSize: [26, 34],
+      iconAnchor: [13, 34],
+      popupAnchor: [0, -36]
+    });
+  }
+
+  const icons = {};
+  for (const [type, cfg] of Object.entries(TYPES)) {
+    icons[type] = makeIcon(cfg.color);
+  }
+
+  // ── STATE ─────────────────────────────────────────────────
+  let allFeatures = [];
+  let layerMap    = {};    // osm_id -> L.layer
+  let activeTypes = new Set(['school','university','college','kindergarten']);
+  let selectedId  = null;
+  let layerGroup  = L.layerGroup().addTo(map);
+
+  // ── LOAD GEOJSON ─────────────────────────────────────────
+  fetch('data/Pendidikan_Padang.geojson')
+    .then(r => r.json())
+    .then(data => {
+      // hanya Point features untuk marker
+      allFeatures = data.features.filter(f =>
+        f.geometry && f.geometry.type === 'Point'
+      );
+
+      renderMarkers();
+      renderSidebar();
+      updateCounts(data.features);
+    })
+    .catch(err => {
+      console.error('Gagal memuat GeoJSON:', err);
+      document.getElementById('sidebar-list').innerHTML =
+        '<div class="sidebar-empty">⚠️ Gagal memuat data.<br>Periksa path file GeoJSON.</div>';
+    });
+
+  // ── RENDER MARKERS ────────────────────────────────────────
+  function renderMarkers() {
+    layerGroup.clearLayers();
+    layerMap = {};
+
+    allFeatures.forEach(f => {
+      const p    = f.properties;
+      const type = p.amenity in TYPES ? p.amenity : 'school';
+      if (!activeTypes.has(type)) return;
+
+      const [lng, lat] = f.geometry.coordinates;
+      const marker = L.marker([lat, lng], { icon: icons[type] });
+
+      const cfg      = TYPES[type];
+      const name     = p.name || 'Tanpa Nama';
+      const capacity = p.capacity ? p.capacity : '–';
+      const isced    = p.isced_level ? p.isced_level : '–';
+
+      marker.bindPopup(`
+        <div class="popup-inner">
+          <div class="popup-header ${type}">
+            <div class="popup-type">${cfg.label}</div>
+            <div class="popup-name">${name}</div>
+          </div>
+          <div class="popup-body">
+            <div class="popup-row">
+              <span class="label">Jenis Fasilitas</span>
+              <span class="value">${cfg.label}</span>
+            </div>
+            <div class="popup-row">
+              <span class="label">Kapasitas</span>
+              <span class="value">${capacity}</span>
+            </div>
+            <div class="popup-row">
+              <span class="label">Tingkat ISCED</span>
+              <span class="value">${isced}</span>
+            </div>
+            <div class="popup-row">
+              <span class="label">OSM ID</span>
+              <span class="value">${p.osm_id || '–'}</span>
+            </div>
+          </div>
+        </div>
+      `, { maxWidth: 280 });
+
+      marker.on('click', () => selectFeature(p.osm_id));
+      layerMap[p.osm_id] = marker;
+      layerGroup.addLayer(marker);
+    });
+  }
+
+  // ── RENDER SIDEBAR ────────────────────────────────────────
+  function renderSidebar(filter = '') {
+    const list = document.getElementById('sidebar-list');
+    const q = filter.toLowerCase();
+
+    const filtered = allFeatures.filter(f => {
+      const p    = f.properties;
+      const type = p.amenity in TYPES ? p.amenity : 'school';
+      const name = (p.name || '').toLowerCase();
+      return activeTypes.has(type) && (!q || name.includes(q));
+    });
+
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="sidebar-empty">Tidak ada fasilitas ditemukan.</div>';
+      return;
+    }
+
+    list.innerHTML = filtered.map(f => {
+      const p    = f.properties;
+      const type = p.amenity in TYPES ? p.amenity : 'school';
+      const cfg  = TYPES[type];
+      const name = p.name || 'Tanpa Nama';
+      const sel  = selectedId === p.osm_id ? ' selected' : '';
+      return `<div class="sidebar-item${sel}" onclick="selectFeature(${p.osm_id})" id="si-${p.osm_id}">
+        <div class="si-name" title="${name}">${name}</div>
+        <span class="si-badge ${cfg.badge}">${cfg.label}</span>
+      </div>`;
+    }).join('');
+  }
+
+  // ── SELECT FEATURE ────────────────────────────────────────
+  function selectFeature(osmId) {
+    // deselect previous
+    if (selectedId) {
+      const prev = document.getElementById('si-' + selectedId);
+      if (prev) prev.classList.remove('selected');
+    }
+    selectedId = osmId;
+
+    const el = document.getElementById('si-' + osmId);
+    if (el) {
+      el.classList.add('selected');
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    const layer = layerMap[osmId];
+    if (layer) {
+      map.setView(layer.getLatLng(), 16, { animate: true });
+      layer.openPopup();
+    }
+  }
+
+  // ── FILTER BY TYPE ────────────────────────────────────────
+  function toggleFilter(el) {
+    const type = el.dataset.type;
+    if (activeTypes.has(type)) {
+      activeTypes.delete(type);
+      el.classList.remove('active');
+      el.classList.add('disabled');
+    } else {
+      activeTypes.add(type);
+      el.classList.add('active');
+      el.classList.remove('disabled');
+    }
+    renderMarkers();
+    renderSidebar(document.getElementById('search-input').value);
+  }
+
+  // ── SEARCH ────────────────────────────────────────────────
+  function filterList() {
+    renderSidebar(document.getElementById('search-input').value);
+  }
+
+  // ── UPDATE COUNTS ─────────────────────────────────────────
+  function updateCounts(features) {
+    let cs = 0, cu = 0, cc = 0, ck = 0;
+    features.forEach(f => {
+      const a = f.properties.amenity;
+      if (a === 'school')       cs++;
+      else if (a === 'university') cu++;
+      else if (a === 'college')    cc++;
+      else if (a === 'kindergarten') ck++;
+    });
+    document.getElementById('c-school').textContent  = cs;
+    document.getElementById('c-univ').textContent    = cu;
+    document.getElementById('c-college').textContent = cc;
+    document.getElementById('c-kg').textContent      = ck;
+    document.getElementById('c-total').textContent   = cs + cu + cc + ck;
+  }
+</script>
+</body>
+</html>
